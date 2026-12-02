@@ -463,9 +463,9 @@ function DeleteDialog({ onClose, onConfirm }) {
 /* ------------------------------------------------------------------ */
 
 export default function SettingsPage({
-  onRequestOtp,      // ({ field, newValue, channel, destination })-> { ok, error? }
-  onVerifyOtp,       // ({ field, newValue, otp })                 -> { ok, error? }
-  onDeleteAccount,   // ()                                         -> { ok, error? }
+  onRequestOtp = async () => ({ ok: false, error: 'Contact changes are currently unavailable.' }),
+  onVerifyOtp = async () => ({ ok: false, error: 'Contact changes are currently unavailable.' }),
+  onDeleteAccount = async () => ({ ok: false, error: 'Account deletion is currently unavailable.' }),
   onNavigate = () => {},
 }) {
   const profile = useUserStore((s) => s.profile);
@@ -518,8 +518,8 @@ export default function SettingsPage({
     !!profile &&
     (draft.name !== str(profile.name) ||
       draft.dob !== toDateInput(profile.dob) ||
-      draft.dietaryPreference !== (profile.dietaryPreference || "") ||
-      draft.fitnessGoal !== (profile.fitnessGoal || ""));
+      draft.dietaryPreference !== (profile.dietary_pref || "") ||
+      draft.fitnessGoal !== (profile.fitness_goal || ""));
 
   const setField = (key, value) => {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -577,8 +577,8 @@ export default function SettingsPage({
 
   const links = [
     { key: "addresses", label: "Saved addresses", note: "Home, work and other delivery spots", Icon: MapPin,href:'/account/manage-address' },
-    { key: "support",   label: "Help and support", note: "Order issues, refunds, account help", Icon: LifeBuoy,href:'/account/manage-address' },
-    { key: "feedback",  label: "Share feedback",   note: "Tell us what to fix or build next",   Icon: MessageSquareText,href:'/account/manage-address' },
+    { key: "support",   label: "Help and support", note: "Order issues, refunds, account help", Icon: LifeBuoy,href:'/account/feedback' },
+    { key: "feedback",  label: "Share feedback",   note: "Tell us what to fix or build next",   Icon: MessageSquareText,href:'/account/feedback' },
   ];
 
   // Profile hasn't arrived from the store yet — avoid reading profile.* below.

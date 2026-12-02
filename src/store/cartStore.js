@@ -14,9 +14,7 @@ import {
 import toast from 'react-hot-toast'
 import useAddressStore from './addressStrore'
 import { useProductStore } from './productStore'
-import { DELIVERY_CONFIG } from '../constant/deliveryConstant'
 import { getSuggestedItems } from '../api/menu.api.js'
-const TOAST_SUCCESS = { style: { background: '#0D9E7E', color: 'white' } }
 const TOAST_ERROR   = { style: { background: '#ef4444', color: 'white' } }
 
 const emptyCart = {
@@ -69,7 +67,6 @@ isSuggestionsLoading: false,
     couponDiscount: data.couponDiscount ?? 0, 
       error:          null,
     })
-      console.log('setCart called with:', data.items?.length, 'items')
   },
 
   getItemByProductId: (productId) => {
@@ -82,10 +79,8 @@ isSuggestionsLoading: false,
     try {
       const res = await getCart()
       // console.log(res)
-      console.log('Cart fetched:', res.data)
       get().setCart(res.data)
-
-       const sugg=await get().fetchProductSuggestion()
+      await get().fetchProductSuggestion()
   
             
     } catch (err) {
@@ -101,7 +96,6 @@ isSuggestionsLoading: false,
       const res = await addToCart(productId, quantity)
       get().setCart(res.data)
        await get().fetchCart()
-      const sugg=await get().fetchProductSuggestion()
     } catch (err) {
       toast.error(err.message || 'Failed to add item', TOAST_ERROR)
     }
@@ -111,11 +105,10 @@ isSuggestionsLoading: false,
   },
 
   updateQuantity: async (itemId, quantity) => {
-    set({ isLoading: true }) 
     if (quantity === 0) {
-      get().removeItem(itemId)
-      return
+      return get().removeItem(itemId)
     }
+    set({ isLoading: true })
 
     const previousItems = get().items
 
@@ -169,7 +162,7 @@ isSuggestionsLoading: false,
 
     try {
       await clearCartApi()
-      set({ ...emptyCart })
+      set({ ...emptyCart, suggestions: [] })
       // toast.success('Cart cleared', TOAST_SUCCESS)
     } catch (err) {
       set({ items: previousItems })
@@ -182,7 +175,6 @@ isSuggestionsLoading: false,
 
    checkCartAvailability: async () => {
     
-     console.log("checkCartAvailability called");
     const { items } = get()     
     if (items.length === 0) {
       set({ unavailableIds: [] })
@@ -192,7 +184,7 @@ isSuggestionsLoading: false,
     const selectedAddress = useAddressStore.getState().selectedAddress
 
       // No saved address and no current locaiton 
-      if (!selectedAddress && selectedAddress.type !== 'current_location') {
+      if (!selectedAddress) {
         set({ unavailableIds: items.map(i => i.product?.id).filter(Boolean) })
         return
       }
@@ -212,7 +204,6 @@ isSuggestionsLoading: false,
       )
       const eta =res.eta;
       set({eta})
-      console.log(eta)
       const unavailableIds = res.unavailable?.map(u => u.productId) ?? []
       set({ unavailableIds })
     } catch {
@@ -233,12 +224,15 @@ isSuggestionsLoading: false,
   // set({isLoading:true})
   try {
      const selectedAddress = useAddressStore.getState().selectedAddress
+     if (!selectedAddress) {
+      set({ couponError: 'Select a delivery address to use a coupon' })
+      return { error: 'Select a delivery address to use a coupon' }
+     }
    const kitchenId = selectedAddress.type === 'current_location'
     ? useProductStore.getState().kitchen?.id ?? null
     : selectedAddress.kitchenId ?? null
     // console.log(code,kitchenId)
     const data  = await applyCoupon(code,kitchenId) 
-    console.log(data)
      
      if (data.response.valid) {
       // get().setCart(data.cart)
@@ -249,7 +243,7 @@ isSuggestionsLoading: false,
       set({ couponError: data.response.message || 'Coupon could not be applied' })
       return { error: data.response.message || 'Coupon could not be applied' }
     }
-  } catch (err) {
+  } catch {
     set({ couponError: 'Failed to apply coupon' })
     return { error: 'Failed to apply coupon' }
   } finally {
@@ -263,12 +257,11 @@ isSuggestionsLoading: false,
 removeCoupon: async () => {
   set({ isLoading : true })
   try {
-    const data = await removeCoupon()
-  await get().fetchCart({isLoading : false})
+    await removeCoupon()
+    await get().fetchCart()
 
   } catch (err) {
- 
-    console.log(err)
+    toast.error(err.message || 'Failed to remove coupon', TOAST_ERROR)
   } finally {
     set({ isLoading : false })
   }
@@ -278,14 +271,11 @@ fetchProductSuggestion:async()=>{
    set({ isSuggestionsLoading: true })
    try {
      const res = await getSuggestedItems();
-     console.log('Suggestions in fetchProduct:', res.data.suggestedItems)
 
        set({
       suggestions: res.data.suggestedItems ?? [],
     })
-   } catch (error) {
-    console.error('Failed to fetch suggestions:', error)
-
+   } catch {
     set({
       suggestions: [],
     })

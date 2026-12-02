@@ -5,8 +5,10 @@ import {ShoppingCart, Tag,Star, Flame,ChevronRight, CreditCard,Plus, Banknote,X 
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { getAccessToken } from "../utils/token";
-import Checkout from "./Checkout";
+import OrderPlacementStatus from "./order/OrderPlacementStatus";
 import useUserStore from "../store/userStore";
+import useAuthStore from "../store/authStore";
+import { buildRazorpayPrefill } from "../utils/razorpayPrefill";
 import useOrderStore from "../store/orderStore";
 import SelectedAddressCard from "../components/cart/SelcectedAddress";
 import useAddressStore from "../store/addressStrore.js";
@@ -741,6 +743,7 @@ const genIdemKey = () => crypto.randomUUID()
 
 // ─── MAIN CART PAGE ───────────────────────────────────────────────────────────
 export default function Cart() {
+  const navigate = useNavigate()
   
   const items          = useCartStore(s => s.items);
   const itemCount      = useCartStore(s => s.itemCount);
@@ -868,6 +871,8 @@ const placeOrderAction = useOrderStore(
 const verifyPaymentAction = useOrderStore(
   state => state.verifyPaymentAction
 )
+const isVerifying = useOrderStore(state => state.isVerifying)
+const placingRef = useRef(false)
 
     // const [specialInstr, setSpecialInstr] = useState('')
 
@@ -886,13 +891,27 @@ const verifyPaymentAction = useOrderStore(
 
   
 const handlePlaceOrder = async () => {
-
+  if (placingRef.current || checkoutStatus === 'loading') return
+  placingRef.current = true
   try {
     
   
     if (!deliveryAddress) {
       alert('Please set a delivery address')
       return
+    }
+
+    let prefill
+    if (paymentMethod === 'RAZORPAY') {
+      prefill = buildRazorpayPrefill(useAuthStore.getState().user)
+      if (!prefill.contact) {
+        await useUserStore.getState().fetchProfile()
+        prefill = buildRazorpayPrefill(useUserStore.getState().profile)
+      }
+      if (!prefill.contact) {
+        useOrderStore.setState({ checkoutStatus: 'failed', error: 'Your account phone number is unavailable. Please reload and try again.' })
+        return
+      }
     }
 
     // console.log(deliveryAddress)
@@ -925,7 +944,6 @@ const handlePlaceOrder = async () => {
       order_id: orderData.razorpayOrderId,
 
       handler: async (response) => {
-        useOrderStore.setState({checkoutStatus:"loading"})
         await verifyPaymentAction({
           orderId: orderData.order.id,
           razorpayOrderId: response.razorpay_order_id,
@@ -937,28 +955,30 @@ const handlePlaceOrder = async () => {
 
       modal: {
         ondismiss: () => {
-          useOrderStore.setState({ checkoutStatus: null })
-          // User closed Razorpay
+          const { isVerifying, checkoutStatus: status } = useOrderStore.getState()
+          if (!isVerifying && status !== 'success') {
+            useOrderStore.setState({ checkoutStatus: null })
+          }
         },
       },
 
-      prefill: {
-        name: "",
-        contact: '',
-        email: '',
-      },
+      prefill,
+      readonly: { contact: true },
 
       
     }
      if (window.Razorpay) {
       const rzp = new window.Razorpay(options)
       rzp.open()
+    } else {
+      useOrderStore.setState({ checkoutStatus: 'failed', error: 'Payment checkout is unavailable. Please try again.' })
     }
   } catch (error) {
     console.error('Error placing order:', error)
-
+    useOrderStore.setState({ checkoutStatus: 'failed', error: error.message || 'Unable to open payment checkout.' })
   }
   finally{
+    placingRef.current = false
     setInstruction("")
   }
     
@@ -985,13 +1005,37 @@ const handlePlaceOrder = async () => {
   const handleInstr =()=>{
     if(showInstrInput){
       setShowInstrInput(false);
-      setText("");
+      setInstruction("");
     }
     else{
       setShowInstrInput(true)
     }
   }
  
+  if (checkoutStatus) {
+    return <OrderPlacementStatus
+      key={checkoutStatus}
+      status={checkoutStatus}
+      isVerifying={isVerifying}
+      paymentMethod={paymentMethod}
+      order={currentOrder}
+      error={error}
+      onClose={() => {
+        const hasOrder = Boolean(currentOrder?.id)
+        resetCheckout()
+        if (hasOrder) navigate('/account/orders')
+      }}
+      onTrackOrder={(orderId) => {
+        resetCheckout()
+        navigate(`/account/orders/track/${orderId}`)
+      }}
+      onViewOrder={() => {
+        resetCheckout()
+        navigate('/account/orders')
+      }}
+    />
+  }
+
   return (
     <>
       <style>{`

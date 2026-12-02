@@ -743,7 +743,10 @@ function validate(form) {
   if (!form.name.trim())
     return "Receiver's name is required";
  
-  if (form.phone && !/^\d{10}$/.test(form.phone.replace(/\s/g, "")))
+  if (!form.phone.trim())
+    return "Phone is required";
+
+  if (!/^\d{10}$/.test(form.phone.replace(/\s/g, "")))
     return "Enter a valid 10-digit number";
  
   if (!form.line1.trim())

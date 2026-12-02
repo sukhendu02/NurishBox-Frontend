@@ -1,48 +1,33 @@
-import { useEffect, useRef } from 'react'
-import useOrderStore from './orderStore'
+import { useEffect, useState } from 'react'
 import { getAccessToken } from '../utils/token'
 
 export function useOrderTracking(orderId) {
-  const eventSourceRef = useRef(null)
-  const setTrackedStatus = useOrderStore((s) => s.setTrackedStatus)
-  const setIsTracking    = useOrderStore((s) => s.setIsTracking)
-  const clearTracking    = useOrderStore((s) => s.clearTracking)
+  const [update, setUpdate] = useState(null)
 
   useEffect(() => {
-    if (!orderId) return
+    const token = getAccessToken()
+    if (!orderId || !token) return
 
-   const token = getAccessToken()
-   console.log(token)
-    if (!token) return
-
-    setIsTracking(true)
-
-    const es = new EventSource(
-      `${import.meta.env.VITE_API_URL}/order/track/${orderId}?token=${token}`,
-      { withCredentials: true } // sends cookies; for JWT in header see note below
+    const source = new EventSource(
+      `${import.meta.env.VITE_API_URL}/order/track/${encodeURIComponent(orderId)}?token=${encodeURIComponent(token)}`,
+      { withCredentials: true },
     )
 
-    eventSourceRef.current = es
-
-    es.addEventListener('order_update', (e) => {
-      const data = JSON.parse(e.data)
-      setTrackedStatus(data.status)
-
-      // Server closed on terminal — clean up client side too
-      if (data.isFinal) {
-        es.close()
-        setIsTracking(false)
+    const onUpdate = (event) => {
+      try {
+        const data = JSON.parse(event.data)
+        setUpdate(data)
+        if (data.isFinal) source.close()
+      } catch {
+        // Ignore malformed events; the order detail request remains authoritative.
       }
-    })
-
-    es.onerror = () => {
-      es.close()
-      setIsTracking(false)
     }
 
-    return () => {
-      es.close()
-      clearTracking()
-    }
+    source.addEventListener('order_update', onUpdate)
+    source.onerror = () => source.close()
+
+    return () => source.close()
   }, [orderId])
+
+  return update?.orderId === orderId ? update : null
 }

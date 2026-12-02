@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { ArrowLeft, Leaf } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Button from '../../components/ui/Button'
-import { verifyOTP } from '../../api/auth.api'
+import { sendOTP, verifyOTP } from '../../api/auth.api'
 import { saveTokens, saveTempToken } from '../../utils/token'
 import useAuthStore from '../../store/authStore'
 import useCartStore from '../../store/cartStore'
@@ -20,6 +20,7 @@ export default function VerifyOTP() {
 
   const [digits, setDigits] = useState(Array(OTP_LENGTH).fill(''))
   const [loading, setLoading] = useState(false)
+  const [resending, setResending] = useState(false)
   const [timer, setTimer] = useState(RESEND_SECONDS)
   const inputRefs = useRef([])
 
@@ -50,10 +51,6 @@ export default function VerifyOTP() {
       inputRefs.current[index + 1]?.focus()
     }
 
-    if (char && index === OTP_LENGTH - 1) {
-      const otp = [...next].join('')
-      // if (otp.length === OTP_LENGTH) submitOTP(otp)
-    }
   }
 
   function handleKeyDown(index, e) {
@@ -88,11 +85,10 @@ export default function VerifyOTP() {
         // console.log("User data after OTP verification:", data.data.user);
         saveTokens(data.data.accessToken, data.data.refreshToken)
         if (data.data.user) setUser(data.data.user)
-         await fetchCart()
+        await Promise.allSettled([fetchCart(), useAddressStore.getState().initAddress()])
           console.log("User data after OTP verification:", data.data.user);
         toast.success('Login successful!', { style: { fontSize:'12px' } })
         navigate('/')
-        await useAddressStore.getState().initAddress()
       }
     } catch (err) {
       const msg = err?.response?.data?.error?.message || 'Invalid or expired OTP.'
@@ -104,11 +100,21 @@ export default function VerifyOTP() {
     }
   }
 
-  function handleResend() {
-    setTimer(RESEND_SECONDS)
-    setDigits(Array(OTP_LENGTH).fill(''))
-    inputRefs.current[0]?.focus()
-    toast.success('OTP resent!', { style: { fontSize:'12px' } })
+  async function handleResend() {
+    if (resending) return
+    setResending(true)
+    try {
+      await sendOTP(phone)
+      setTimer(RESEND_SECONDS)
+      setDigits(Array(OTP_LENGTH).fill(''))
+      inputRefs.current[0]?.focus()
+      toast.success('OTP resent!', { style: { fontSize:'12px' } })
+    } catch (err) {
+      const msg = err?.response?.data?.error?.message || 'Failed to resend OTP. Try again.'
+      toast.error(msg, { style: { fontSize:'12px' } })
+    } finally {
+      setResending(false)
+    }
   }
 
   const otp = digits.join('')
@@ -180,6 +186,7 @@ export default function VerifyOTP() {
           ) : (
             <button
               onClick={handleResend}
+              disabled={resending}
               className="text-sm cursor-pointer text-brand-primary font-semibold underline underline-offset-2"
             >
               Resend OTP
