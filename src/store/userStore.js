@@ -3,7 +3,6 @@ import {
   getProfile,
   updateProfile,
   getAddresses,
-  getAddressById,
   createAddress,
   updateAddress,
   setDefaultAddress,
@@ -157,11 +156,7 @@ const useUserStore = create((set, get) => ({
         await useAddressStore.getState().initAddress()
         return { ok: true } 
       } else {
-        
-        toast.error(response.error?.message || 'Failed to add address', {
-          style: { background: '#ef4444', color: 'white' },
-        })
-        return false
+        return { ok: false, error: response.error?.message || 'Failed to add address' }
         
 
 // return {
@@ -173,7 +168,6 @@ const useUserStore = create((set, get) => ({
 // }
       }
     } catch (error) {
-   console.log(error)
       // toast.error(error.message || 'Failed to add address', {
       //   style: { background: 'white', color: 'grey' },
       // })
@@ -195,8 +189,6 @@ const useUserStore = create((set, get) => ({
       style: { background: '#ef4444', color: 'white' },
     })
     return { ok: false, error: null }
-
-      return false
     } finally {
       set({ isSaving: false })
     }
@@ -278,11 +270,9 @@ const useUserStore = create((set, get) => ({
             (addr) => addr.id === id
           )?.isDefault
 
-          if (deletedWasDefault && updated.length > 0) {
-            updated[0].isDefault = true
-          }
-
-          return { addresses: updated }
+          return { addresses: deletedWasDefault && updated.length > 0
+            ? updated.map((address, index) => index === 0 ? { ...address, isDefault: true } : address)
+            : updated }
         })
         toast.success('Address deleted', {
           style: { background: 'white', color: 'black',fontSize:'12px' },

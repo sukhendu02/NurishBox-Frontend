@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { placeOrder, verifyPayment, getOrderDetail, cancelOrder } from '../api/order.api'
 import toast from 'react-hot-toast'
 
-const useOrderStore = create((set, get) => ({
+const useOrderStore = create((set) => ({
   currentOrder: null,
   orders: [],
   isPlacing: false,
@@ -10,28 +10,16 @@ const useOrderStore = create((set, get) => ({
   checkoutStatus: null,
   error: null,
 
-  // Add to initial state
-trackedStatus: null,
-isTracking: false,
-
-// Add actions
-setTrackedStatus: (status) => set({ trackedStatus: status }),
-setIsTracking: (val) => set({ isTracking: val }),
-clearTracking: () => set({ trackedStatus: null, isTracking: false }),
-
   placeOrderAction: async (payload, idemKey) => {
     try {
-      set({ checkoutStatus: 'loading', isPlacing: true })
+      set({ checkoutStatus: 'loading', isPlacing: true, currentOrder: null, error: null })
       const response = await placeOrder(payload, idemKey)
 
       if (response.success) {
-        set({ currentOrder: response.data })
+        set({ currentOrder: response.data.order ?? response.data })
 
         if (payload.paymentMethod === 'COD') {
           set({ checkoutStatus: 'success' })
-          toast.success('Order placed successfully!', {
-            style: { background: '#0D9E7E', color: 'white' },
-          })
         } else if (payload.paymentMethod === 'RAZORPAY') {
           set({ checkoutStatus: null })
         }
@@ -39,16 +27,10 @@ clearTracking: () => set({ trackedStatus: null, isTracking: false }),
         return response.data
       } else {
         set({ checkoutStatus: 'failed', error: response.error?.message })
-        toast.error(response.error?.message || 'Failed to place order', {
-          style: { background: '#ef4444', color: 'white' },
-        })
         return null
       }
     } catch (error) {
       set({ checkoutStatus: 'failed', error: error.message })
-      toast.error(error.message || 'Failed to place order', {
-        style: { background: '#ef4444', color: 'white' },
-      })
       return null
     } finally {
       set({ isPlacing: false })
@@ -57,26 +39,16 @@ clearTracking: () => set({ trackedStatus: null, isTracking: false }),
 
   verifyPaymentAction: async (verifyData) => {
     try {
-      set({ isVerifying: true, checkoutStatus: 'loading' })
+      set({ isVerifying: true, checkoutStatus: 'loading', error: null })
       const response = await verifyPayment(verifyData)
 
       if (response.success) {
         set({ currentOrder: response.data, checkoutStatus: 'success' })
-         console.log("AFTER SET", get().checkoutStatus)
-        toast.success('Payment successful!', {
-          style: { background: '#0D9E7E', color: 'white' },
-        })
       } else {
         set({ checkoutStatus: 'failed', error: response.error?.message })
-        toast.error(response.error?.message || 'Payment verification failed', {
-          style: { background: '#ef4444', color: 'white' },
-        })
       }
     } catch (error) {
       set({ checkoutStatus: 'failed', error: error.message })
-      toast.error(error.message || 'Payment verification failed', {
-        style: { background: '#ef4444', color: 'white' },
-      })
     } finally {
       set({ isVerifying: false })
     }

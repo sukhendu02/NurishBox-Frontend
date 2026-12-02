@@ -146,6 +146,7 @@ initAddress: async () => {
   // ── Call on logout to reset everything ────────────────────────────────────
   resetAddress: async () => {
     localStorage.removeItem(STORAGE_KEY)
+    delete api.defaults.headers.common['X-Address-Id']
     const location = await getCurrentLocation()
     set({ selectedAddress: location, addresses: [], loadingAddress: false })
   },

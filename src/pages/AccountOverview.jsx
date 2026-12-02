@@ -158,7 +158,7 @@ function AccountHub() {
     { path: "/account/my-coupons",      label: "My Coupons",    icon: Icon.coupon,  iconColor: "#0D9E7E" },
     { path: "/account/gift-cards",      label: "Gift Cards",    icon: Icon.gift,    iconColor: "#0D9E7E" },
     { path: "/account/orders",          label: "Recent Orders", icon: Icon.receipt, iconColor: "#0D9E7E" },
-    { path: "/account/help",      label: "Help and Support",    icon: Icon.LifeBuoy,   iconColor: "#0D9E7E" },
+    { path: "/account/feedback",  label: "Help and Support",    icon: Icon.LifeBuoy,   iconColor: "#0D9E7E" },
   ];
 
   return (

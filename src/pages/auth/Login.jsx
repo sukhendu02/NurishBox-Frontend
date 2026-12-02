@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Leaf } from 'lucide-react'
 import toast from 'react-hot-toast'
-import Button from '../../components/ui/Button'
 import { sendOTP } from '../../api/auth.api'
 
 export default function Login() {
@@ -24,7 +22,7 @@ export default function Login() {
     }
     setLoading(true)
     try {
-      const response = await sendOTP(phone)
+      await sendOTP(phone)
     
       toast.success('OTP sent successfully!', {
         style: { background: '#fff', fontSize:'12px' },
@@ -149,7 +147,8 @@ export default function Login() {
   onPaste={(e) => {
     // Sanitize pasted content
     e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 10);
+    const digits = e.clipboardData.getData('text').replace(/\D/g, '');
+    const pasted = (digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits).slice(0, 10);
     setPhone(pasted);
     console.log('Pasted value:', pasted);
   }}
@@ -162,6 +161,7 @@ export default function Login() {
 
                 <button
                   type="submit"
+                  disabled={loading}
                   className="w-full py-3.5 my-5 rounded-full bg-brand-primary hover:bg-brand-dark cursor-pointer text-white font-medium shadow-md hover:shadow-lg transition-all"
                 >
                   Login with Phone Number

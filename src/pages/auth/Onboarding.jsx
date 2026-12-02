@@ -1,11 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Leaf, Sparkles,ArrowLeft } from 'lucide-react'
+import { Leaf, ArrowLeft } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Button from '../../components/ui/Button'
-import Input from '../../components/ui/Input'
 import { completeProfile } from '../../api/auth.api'
-import { saveTokens, clearTempToken } from '../../utils/token'
+import { saveTokens, clearTempToken, getTempToken } from '../../utils/token'
 import useAuthStore from '../../store/authStore'
 import useCartStore from '../../store/cartStore'
 import useAddressStore from '../../store/addressStrore'
@@ -23,6 +22,10 @@ export default function Onboarding() {
 
   const fetchCart = useCartStore((s) => s.fetchCart)
 
+  useEffect(() => {
+    if (!getTempToken()) navigate('/login', { replace: true })
+  }, [navigate])
+
   async function handleSubmit(e) {
     e.preventDefault()
     if (!name.trim()) {
@@ -39,8 +42,7 @@ export default function Onboarding() {
       saveTokens(data.data.accessToken, data.data.refreshToken)
       clearTempToken()
       if (data.data.user) setUser(data.data.user)
-        await fetchCart()
-      await useAddressStore.getState().initAddress()
+      await Promise.allSettled([fetchCart(), useAddressStore.getState().initAddress()])
         navigate('/')
     } catch (err) {
       // console.log(err);
@@ -99,7 +101,6 @@ export default function Onboarding() {
             placeholder="E-mail"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            hint="For order receipts and offers"
             className='w-full px-4 py-3.5 bg-gray-100 rounded-lg text-gray-700 placeholder-gray-400 focus:outline-none border border-brand-primary focus:ring-2 focus:ring-brand-primary/40 transition'
           />
           <Button type="submit" loading={loading} className="mt-2 cursor-pointer">
