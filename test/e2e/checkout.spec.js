@@ -18,6 +18,7 @@ const order = {
 
 async function setupCheckout(page, { addresses = [savedAddress], cartData = cart, canOrder = true, status = 'serviceable', orderResponse, verifyResponse, razorpay = 'success', delayOrder = 0 } = {}) {
   const requests = { place: [], verify: [] }
+  let pendingOrder = null
   await page.addInitScript(() => { localStorage.setItem('nb_access_token', 'checkout-test-token') })
   await page.route('https://checkout.razorpay.com/v1/checkout.js', async (route) => {
     await route.fulfill({ contentType: 'application/javascript', body: `
@@ -45,16 +46,18 @@ async function setupCheckout(page, { addresses = [savedAddress], cartData = cart
     if (path === '/menu') return respond({ data: [], pagination: { total: 0, page: 1, hasNextPage: false }, status, canOrder, kitchen: { id: 'kitchen-1' } })
     if (path === '/menu/suggested') return respond({ suggestedItems: [] })
     if (path === '/cart') return respond({ data: cartData })
+    if (path === '/user/my-orders') return respond({ success: true, data: pendingOrder ? [pendingOrder] : [], pagination: { totalPage: 1, hasNext: false } })
     if (path === '/order/place-order' && request.method() === 'POST') {
       requests.place.push({ body: request.postDataJSON(), key: request.headers()['x-idempotency-key'] })
       if (delayOrder) await new Promise((resolve) => setTimeout(resolve, delayOrder))
-      return respond(orderResponse ?? { success: true, data: { order, keyId: 'rzp-key', amount: 230, currency: 'INR', razorpayOrderId: 'rzp-order-1' } })
+      if (request.postDataJSON().paymentMethod === 'RAZORPAY') pendingOrder = { ...order, status: 'PENDING', placedAt: null, payment: { method: 'RAZORPAY', status: 'PENDING' } }
+      return respond(orderResponse ?? { success: true, data: { order: request.postDataJSON().paymentMethod === 'RAZORPAY' ? pendingOrder : order, keyId: 'rzp-key', amount: 230, currency: 'INR', razorpayOrderId: 'rzp-order-1' } })
     }
     if (path === '/payment/verify' && request.method() === 'POST') {
       requests.verify.push(request.postDataJSON())
       return respond(verifyResponse ?? { success: true, data: { ...order, payment: { method: 'RAZORPAY', status: 'SUCCESS' } } })
     }
-    if (path === '/order/order-1') return respond({ success: true, data: order })
+    if (path === '/order/order-1') return respond({ success: true, data: pendingOrder ?? order })
     if (path === '/order/track/order-1') return respond({ status: 'PLACED' })
     return respond({ data: {} })
   })
@@ -144,13 +147,21 @@ test('order API rejection shows failure without opening payment', async ({ page 
   expect(requests.verify).toHaveLength(0)
 })
 
-test('payment dismissal does not verify or create a second order', async ({ page }) => {
+test('dismissed payment stays in My Orders while a new checkout remains available', async ({ page }) => {
+  test.setTimeout(60000)
   const requests = await setupCheckout(page, { razorpay: 'dismiss' })
   await page.getByRole('button', { name: 'Place Order' }).last().click()
   await expect.poll(() => page.evaluate(() => window.__razorpayOpened)).toBe(true)
   await expect(page.getByRole('button', { name: 'Place Order' }).last()).toBeVisible()
   expect(requests.place).toHaveLength(1)
   expect(requests.verify).toHaveLength(0)
+  await page.goto('/account/orders')
+  await expect(page.locator('span:visible').filter({ hasText: 'Payment processing' }).first()).toBeVisible()
+  await page.goto('/cart')
+  await chooseCash(page)
+  await page.getByRole('button', { name: 'Place Order' }).last().click()
+  await expect.poll(() => requests.place.length).toBe(2)
+  expect(requests.place.map(({ body }) => body.paymentMethod)).toEqual(['RAZORPAY', 'COD'])
 })
 
 test('failed payment verification shows failure and does not navigate', async ({ page }) => {

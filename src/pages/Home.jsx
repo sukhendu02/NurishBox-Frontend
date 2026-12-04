@@ -147,7 +147,6 @@ const sortOptions = [
 
 export default function Home() {
   const [activeSlide, setActiveSlide] = useState(0)
-  const [activeCategory, setActiveCategory] = useState('All Items')
   const [cart, setCart] = useState({})
 
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
@@ -472,9 +471,9 @@ const items          = useCartStore((state) => state.items)       // ← reactiv
             {categories.map((cat) => (
               <button
                 key={cat}
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => setFilter('category', cat)}
                 className={`whitespace-nowrap rounded-full px-5 py-3 text-sm font-semibold transition ${
-                  activeCategory === cat
+                  filters.category === cat
                     ? 'bg-[var(--color-brand-dark)] text-white shadow-md'
                     : 'bg-white text-gray-700 ring-1 ring-gray-200'
                 }`}

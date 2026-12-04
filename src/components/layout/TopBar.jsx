@@ -57,11 +57,6 @@ export default function TopBar() {
   // Don't render until address is resolved
   if (!selectedAddress) return null;
 
-  console.log('addresses', addresses)
-console.log('selectedAddress', selectedAddress)
-console.log('isAuthenticated', isAuthenticated)
-
-
   const handleSelectAddress = (addr) => {
     setSelectedAddress({ type: 'saved', ...addr });
     setAddressOpen(false);

@@ -26,7 +26,7 @@ export default function MobileFixedCTA({
 
    
     
-     const disabledReason = !items.length
+   const disabledReason = !items.length
     ? null // empty cart — no reason needed, button just hidden
     : noSavedAddress
     ? 'Add a delivery address to place your order'

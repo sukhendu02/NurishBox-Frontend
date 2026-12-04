@@ -591,7 +591,7 @@ function BillDetails({ subtotal, deliveryFee, discount, finalTotal, promoApplied
       )}
        
           <button onClick={canPlaceOrder ? handlePlaceOrder:undefined}
-          disabled={!canPlaceOrder} 
+          disabled={!canPlaceOrder}
           className={`w-full py-4  rounded-2xl  cursor-pointer text-white font-extrabold text-[16px] flex items-center justify-center gap-2.5 shadow-[0_6px_20px_rgba(13,158,126,.3)] hover:scale-[1.01] active:scale-[.98] transition-transform 
           ${!canPlaceOrder? "bg-gray-400":"bg-linear-to-br from-brand-primary to-brand-dark"}`}>
           Place Order
@@ -874,6 +874,7 @@ const verifyPaymentAction = useOrderStore(
 const isVerifying = useOrderStore(state => state.isVerifying)
 const placingRef = useRef(false)
 
+
     // const [specialInstr, setSpecialInstr] = useState('')
 
       useEffect(() => {
@@ -890,6 +891,41 @@ const placingRef = useRef(false)
 
 
   
+  const openRazorpayCheckout = (orderData, prefill) => {
+    const options = {
+      key: orderData.keyId,
+      amount: Math.round(orderData.amount * 100),
+      currency: orderData.currency || 'INR',
+      name: 'NurishBox',
+      description: `Order ${orderData.order.orderNumber}`,
+      order_id: orderData.razorpayOrderId,
+      handler: async (response) => {
+        await verifyPaymentAction({
+          orderId: orderData.order.id,
+          razorpayOrderId: response.razorpay_order_id,
+          razorpayPaymentId: response.razorpay_payment_id,
+          razorpaySignature: response.razorpay_signature,
+        })
+      },
+      modal: {
+        ondismiss: () => {
+          const { isVerifying, checkoutStatus: status } = useOrderStore.getState()
+          if (!isVerifying && status !== 'success') {
+            resetCheckout()
+          }
+        },
+      },
+      prefill,
+      readonly: { contact: true },
+    }
+    if (!window.Razorpay) {
+      useOrderStore.setState({ checkoutStatus: 'failed', error: 'Payment checkout is unavailable. Please try again.' })
+      return
+    }
+    useOrderStore.setState({ checkoutStatus: null })
+    new window.Razorpay(options).open()
+  }
+
 const handlePlaceOrder = async () => {
   if (placingRef.current || checkoutStatus === 'loading') return
   placingRef.current = true
@@ -935,44 +971,7 @@ const handlePlaceOrder = async () => {
     console.log(orderData)
     if (!orderData) return
 
-    const options = {
-      key: orderData.keyId,
-      amount: Math.round(orderData.amount * 100),
-      currency: orderData.currency || 'INR',
-      name: 'NurishBox',
-      description: `Order ${orderData.order.orderNumber}`,
-      order_id: orderData.razorpayOrderId,
-
-      handler: async (response) => {
-        await verifyPaymentAction({
-          orderId: orderData.order.id,
-          razorpayOrderId: response.razorpay_order_id,
-          razorpayPaymentId: response.razorpay_payment_id,
-          razorpaySignature: response.razorpay_signature,
-        })
-
-      },
-
-      modal: {
-        ondismiss: () => {
-          const { isVerifying, checkoutStatus: status } = useOrderStore.getState()
-          if (!isVerifying && status !== 'success') {
-            useOrderStore.setState({ checkoutStatus: null })
-          }
-        },
-      },
-
-      prefill,
-      readonly: { contact: true },
-
-      
-    }
-     if (window.Razorpay) {
-      const rzp = new window.Razorpay(options)
-      rzp.open()
-    } else {
-      useOrderStore.setState({ checkoutStatus: 'failed', error: 'Payment checkout is unavailable. Please try again.' })
-    }
+    openRazorpayCheckout(orderData, prefill)
   } catch (error) {
     console.error('Error placing order:', error)
     useOrderStore.setState({ checkoutStatus: 'failed', error: error.message || 'Unable to open payment checkout.' })

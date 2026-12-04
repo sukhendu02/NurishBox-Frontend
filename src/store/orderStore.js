@@ -21,6 +21,10 @@ const useOrderStore = create((set) => ({
         if (payload.paymentMethod === 'COD') {
           set({ checkoutStatus: 'success' })
         } else if (payload.paymentMethod === 'RAZORPAY') {
+          if (response.data.order?.status !== 'PENDING') {
+            set({ checkoutStatus: 'success' })
+            return null
+          }
           set({ checkoutStatus: null })
         }
 
@@ -53,6 +57,7 @@ const useOrderStore = create((set) => ({
       set({ isVerifying: false })
     }
   },
+
 
   fetchOrderDetail: async (orderId) => {
     try {
