@@ -24,6 +24,8 @@ const initialState = {
   kitchen:        null,
 }
 
+let latestRequestId = 0
+
 export const useProductStore = create((set, get) => ({
   ...initialState,
 
@@ -57,6 +59,8 @@ export const useProductStore = create((set, get) => ({
   // ── Internal fetch ────────────────────────────────────────────
   _fetch: async (filters, page, append) => {
 
+    const requestId = ++latestRequestId
+
     set(append ? { isFetchingMore: true } : { isLoading: true });
 
     try {
@@ -67,10 +71,13 @@ const { selectedAddress } = useAddressStore.getState()
       // Build params — only send non-empty values
       const params = { page, limit: 12 };
 
-          if (selectedAddress?.type === 'current_location' && selectedAddress?.coords) {
-  params.lat = selectedAddress.coords.lat
-  params.lng = selectedAddress.coords.lng
-}
+      if (selectedAddress?.type === 'current_location') {
+        params.currentLocation = 'true'
+        if (selectedAddress.coords) {
+          params.lat = selectedAddress.coords.lat
+          params.lng = selectedAddress.coords.lng
+        }
+      }
 
       if (filters.category && filters.category !== "All Items") {
         params.category = filters.category.toUpperCase().replace(" ", " ");
@@ -81,6 +88,7 @@ const { selectedAddress } = useAddressStore.getState()
       if (filters.discounted) params.discounted = filters.discounted;
       
       const res  = await getallItems(params);
+      if (requestId !== latestRequestId) return
       // const { items }  = res.data; // ← your response: res.data.items
       // const { data, pagination } = items;
 
@@ -101,6 +109,7 @@ const { selectedAddress } = useAddressStore.getState()
 }))
 
     } catch (err) {
+      if (requestId !== latestRequestId) return
       set({ isLoading: false, isFetchingMore: false });
       toast.error(err.message || "Failed to load products");
     }

@@ -9,6 +9,7 @@ import { submitOrderReview } from '../../api/user.api'
 // ─── Status config ────────────────────────────────────────────────
 
 const STATUS_CONFIG = {
+  PENDING:           { label: 'Payment processing', style: 'bg-amber-50 text-amber-800 font-semibold' },
   PLACED:            { label: 'Placed',           style: 'bg-[#E8F8F3] text-[#065443] font-semibold' },
   CONFIRMED:         { label: 'Confirmed',         style: 'bg-[#E8F8F3] text-[#065443] font-semibold' },
   PREPARING:         { label: 'Preparing',         style: 'bg-amber-50 text-amber-800 font-semibold' },
@@ -22,7 +23,7 @@ const STATUS_CONFIG = {
 const TERMINAL_STATUSES = new Set(['DELIVERED', 'CANCELLED', 'FAILED', 'REFUNDED'])
 
 function canTrack(status) {
-  return !TERMINAL_STATUSES.has(status)
+  return status !== 'PENDING' && !TERMINAL_STATUSES.has(status)
 }
 
 function canRate(status) {
@@ -74,7 +75,7 @@ function OrderItemRow({ item }) {
   )
 }
 
-function OrderCard({ order, onTrack, onRate,onView ,isReviewed  }) {
+function OrderCard({ order, onTrack, onRate, onView, isReviewed }) {
   const itemCount = order.items?.length ?? 0
 
 
@@ -88,7 +89,7 @@ function OrderCard({ order, onTrack, onRate,onView ,isReviewed  }) {
           <p className="font-semibold text-sm tracking-wide">
            Order #{order.orderNumber}
           </p>
-          <p className="text-xs  text-gray-400 mt-0.5">Placed on {formatDateTime(order.createdAt)}</p>
+          <p className="text-xs  text-gray-400 mt-0.5">{order.status === 'PENDING' ? 'Started' : 'Placed'} on {formatDateTime(order.placedAt ?? order.createdAt)}</p>
         </div>
         <StatusBadge status={order.status} />
       </div>
