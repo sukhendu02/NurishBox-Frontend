@@ -12,6 +12,16 @@ export const verifyPayment = async (data) => {
   return response.data
 }
 
+export const retryPayment = async (orderId) => {
+  const response = await api.post(`/payment/${orderId}/retry`)
+  return response.data
+}
+
+export const releaseRetryPayment = async (orderId, retryLeaseUntil) => {
+  const response = await api.post(`/payment/${orderId}/retry/release`, { retryLeaseUntil })
+  return response.data
+}
+
 export const getOrderDetail = async (orderId) => {
   const response = await api.get(`/order/${orderId}`)
   return response.data

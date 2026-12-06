@@ -50,7 +50,12 @@ async function setupCheckout(page, { addresses = [savedAddress], cartData = cart
     if (path === '/order/place-order' && request.method() === 'POST') {
       requests.place.push({ body: request.postDataJSON(), key: request.headers()['x-idempotency-key'] })
       if (delayOrder) await new Promise((resolve) => setTimeout(resolve, delayOrder))
-      if (request.postDataJSON().paymentMethod === 'RAZORPAY') pendingOrder = { ...order, status: 'PENDING', placedAt: null, payment: { method: 'RAZORPAY', status: 'PENDING' } }
+      if (request.postDataJSON().paymentMethod === 'RAZORPAY') pendingOrder = {
+        ...order, status: 'PENDING', placedAt: null,
+        payment: { method: 'RAZORPAY', status: 'PENDING' },
+        paymentMethod: 'RAZORPAY', paymentStatus: 'PENDING', canRetryPayment: true,
+        paymentExpiresAt: new Date(Date.now() + 300_000).toISOString(),
+      }
       return respond(orderResponse ?? { success: true, data: { order: request.postDataJSON().paymentMethod === 'RAZORPAY' ? pendingOrder : order, keyId: 'rzp-key', amount: 230, currency: 'INR', razorpayOrderId: 'rzp-order-1' } })
     }
     if (path === '/payment/verify' && request.method() === 'POST') {
@@ -156,7 +161,7 @@ test('dismissed payment stays in My Orders while a new checkout remains availabl
   expect(requests.place).toHaveLength(1)
   expect(requests.verify).toHaveLength(0)
   await page.goto('/account/orders')
-  await expect(page.locator('span:visible').filter({ hasText: 'Payment processing' }).first()).toBeVisible()
+  await expect(page.locator('span:visible').filter({ hasText: 'Awaiting Payment' }).first()).toBeVisible()
   await page.goto('/cart')
   await chooseCash(page)
   await page.getByRole('button', { name: 'Place Order' }).last().click()
