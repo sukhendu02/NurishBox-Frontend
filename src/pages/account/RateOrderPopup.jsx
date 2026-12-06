@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Popup from '../../components/ui/Popup';
 import { Loader2 } from 'lucide-react';
 
@@ -75,29 +75,28 @@ const card = 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-100';
 
 export default function RateOrderPopup({ open = true, order , onClose = () => {}, onSubmit = () => {}, maxReviewLength = 300 }) {
   const [dishRatings, setDishRatings] = useState({}); // { [dishId]: { stars, tags } }
-  const [delivery, setDelivery] = useState({ stars: 0, tags: [] });
   const [review, setReview] = useState('');
-  const [photos, setPhotos] = useState([]);
 
  
   const [isSubmitting, setIsSubmitting] = useState(false);
 const [submitError, setSubmitError] = useState("");
 
 const handleSubmit = async () => {
-  await onSubmit({
-    orderId: order.id,
-    dishes: dishes.map((d) => ({
-      dishId: d.id,
-      ...dishState(d.id),
-    })),
-    delivery,
-    review: review.trim(),
-
-  
-  })
+  if (isSubmitting || !hasRating) return;
+  setIsSubmitting(true);
+  setSubmitError('');
+  try {
+    await onSubmit({
+      orderId: order.id,
+      dishes: dishes.map((d) => ({ dishId: d.id, ...dishState(d.id) })),
+      review: review.trim(),
+    });
+  } catch (error) {
+    setSubmitError(error.response?.data?.error?.message || error.message || 'Unable to submit your review. Please try again.');
+  } finally {
+    setIsSubmitting(false);
+  }
 }
-  if (!open) return null;
-
   const dishes = (order?.items || []).map((item) => ({
     id: item.id,
     name: item.productName,
@@ -106,17 +105,13 @@ const handleSubmit = async () => {
     tags: [],
   }));
   
-  const points = order?.points || {
-    base: 30,
-    photoBonus: 10,
-  };
-  
-  const courier = order?.courier || null;
   const dishState = (id) => dishRatings[id] || { stars: 0, tags: [] };
   const updateDish = (id, patch) => setDishRatings((prev) => ({ ...prev, [id]: { ...dishState(id), ...patch } }));
 
   // const totalPoints = points.base + (photos.length ? points.photoBonus : 0);
-  const hasRating = delivery.stars > 0 || Object.values(dishRatings).some((d) => d.stars > 0);
+  const hasRating = Object.values(dishRatings).some((d) => d.stars > 0);
+
+  if (!open) return null;
 
   // const handleSubmit = () =>
   //   onSubmit({
@@ -138,6 +133,7 @@ const handleSubmit = async () => {
     labelledBy="rate-title"
     footer={
       <div className="space-y-2">
+        {submitError && <p role="alert" className="text-center text-sm text-text-brand">{submitError}</p>}
         <button
           type="button"
           onClick={handleSubmit}

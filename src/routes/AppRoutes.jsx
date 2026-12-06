@@ -18,39 +18,41 @@ import OrderTrackingPage from '../pages/OrderTrackingPage.jsx'
 import SettingsPage from '../pages/account/SettingsPage.jsx'
 import GiftCard from '../pages/account/GiftCard.jsx'
 import Feedback from '../pages/account/Feedback.jsx'
+import OrderDetailRoute from '../pages/order/OrderDetailRoute.jsx'
 
 export default function AppRoutes() {
   return (
     <>
-   
-  
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/explore" element={<Explore />} />
-      <Route path="/plans" element={<Plans />} />
-      <Route path="/cart" element={<Cart />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/verify-otp" element={<VerifyOTP />} />
-      <Route path="/onboarding" element={<Onboarding />} />
-      
 
-      {/* Account — shell wraps all children */}
-      <Route path="/account" element={
-         <ProtectedRoute>
-    <AccountShell />
-  </ProtectedRoute>
-      }>
-        <Route index          element={<AccountOverview />} />
-        <Route path="manage-address" element={<ManageAddress />} />
-        <Route path="orders"         element={<Orders />} />
-        <Route path="orders/track/:orderId"         element={<OrderTrackingPage/>} />
-        <Route path="my-coupons"     element={<Coupons />} />
-        <Route path="settings"     element={<SettingsPage/>} />
-        <Route path="gift-cards"     element={<GiftCard/>} />
-        <Route path="feedback"     element={<Feedback/>} />
 
-      </Route>
-    </Routes>
- </>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/explore" element={<Explore />} />
+        <Route path="/plans" element={<Plans />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/verify-otp" element={<VerifyOTP />} />
+        <Route path="/onboarding" element={<Onboarding />} />
+
+
+        {/* Account — shell wraps all children */}
+        <Route path="/account" element={
+          <ProtectedRoute>
+            <AccountShell />
+          </ProtectedRoute>
+        }>
+          <Route index element={<AccountOverview />} />
+          <Route path="manage-address" element={<ManageAddress />} />
+          <Route path="orders" element={<Orders />} />
+          <Route path="orders/:orderId" element={<OrderDetailRoute />} />
+          <Route path="orders/track/:orderId" element={<OrderTrackingPage />} />
+          <Route path="my-coupons" element={<Coupons />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="gift-cards" element={<GiftCard />} />
+          <Route path="feedback" element={<Feedback />} />
+
+        </Route>
+      </Routes>
+    </>
   )
 }
