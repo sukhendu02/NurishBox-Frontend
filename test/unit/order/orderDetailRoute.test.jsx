@@ -1,10 +1,13 @@
 import { expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import OrderDetailRoute from '../../../src/pages/order/OrderDetailRoute'
 
-const mocks = vi.hoisted(() => ({ getOrderDetail: vi.fn() }))
-vi.mock('../../../src/api/order.api', () => ({ getOrderDetail: mocks.getOrderDetail }))
+const mocks = vi.hoisted(() => ({ getOrderDetail: vi.fn(), downloadInvoice: vi.fn() }))
+vi.mock('../../../src/api/order.api', () => ({
+  getOrderDetail: mocks.getOrderDetail,
+  downloadInvoice: mocks.downloadInvoice,
+}))
 
 function renderRoute() {
   return render(<MemoryRouter initialEntries={['/account/orders/order-1']}><Routes>
@@ -33,6 +36,39 @@ it('loads an order and maps API fields into the detail cards', async () => {
   expect(screen.getByText(/12 Market Road, Delhi, 110001/)).toBeInTheDocument()
   expect(screen.getByText('RAZORPAY')).toBeInTheDocument()
   expect(mocks.getOrderDetail).toHaveBeenCalledWith('order-1')
+  expect(screen.getAllByRole('button', { name: 'Download Invoice' })).toHaveLength(2)
+})
+
+it('downloads a PDF from the delivered order details page', async () => {
+  mocks.getOrderDetail.mockResolvedValueOnce({ success: true, data: {
+    id: 'order-1', orderNumber: 'NB-1001', status: 'DELIVERED',
+    items: [], totalAmt: '200.00',
+  } })
+  const pdf = new Blob(['%PDF-1.7'], { type: 'application/pdf' })
+  mocks.downloadInvoice.mockResolvedValueOnce(pdf)
+  const createUrl = vi.fn(() => 'blob:invoice')
+  const revokeUrl = vi.fn()
+  const previousCreate = URL.createObjectURL
+  const previousRevoke = URL.revokeObjectURL
+  URL.createObjectURL = createUrl
+  URL.revokeObjectURL = revokeUrl
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  try {
+    renderRoute()
+    const buttons = await screen.findAllByRole('button', { name: 'Download Invoice' })
+    await act(async () => {
+      fireEvent.click(buttons[0])
+      await Promise.resolve()
+    })
+    expect(mocks.downloadInvoice).toHaveBeenCalledWith('order-1')
+    expect(createUrl).toHaveBeenCalledWith(pdf)
+    expect(click).toHaveBeenCalledOnce()
+    expect(click.mock.instances[0].download).toBe('nurishbox-invoice-order-1.pdf')
+  } finally {
+    URL.createObjectURL = previousCreate
+    URL.revokeObjectURL = previousRevoke
+    click.mockRestore()
+  }
 })
 
 it('shows a useful error when the order cannot be loaded', async () => {
@@ -53,6 +89,7 @@ it('shows cancellation and refund data returned by the order API', async () => {
   renderRoute()
   expect(await screen.findByText('Kitchen unavailable')).toBeInTheDocument()
   expect(screen.getByText('Refund pending')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Download Invoice' })).not.toBeInTheDocument()
 })
 
 it('shows an existing rating instead of another review action', async () => {
@@ -72,4 +109,5 @@ it('offers a review for an unreviewed refunded order', async () => {
   } })
   renderRoute()
   expect(await screen.findAllByRole('button', { name: 'Rate Order' })).toHaveLength(2)
+  expect(screen.queryByRole('button', { name: 'Download Invoice' })).not.toBeInTheDocument()
 })

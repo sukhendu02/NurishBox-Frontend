@@ -1,16 +1,5 @@
-import { TicketPercent } from 'lucide-react'
-import React from 'react'
+import MyCoupons from './MyCoupons.jsx'
 
 export default function Coupons() {
-  return (
-    <>
-    <div className='flex justify-center flex-col  text-sm items-center text-gray-500 mt-16'>
-       
-       <TicketPercent className='my-5' size={40}/>
-       <p>
-         No coupons available yet
-        </p>
-    </div>
-    </>
-  )
+  return <MyCoupons />
 }

@@ -27,6 +27,13 @@ export const getOrderDetail = async (orderId) => {
   return response.data
 }
 
+export const downloadInvoice = async (orderId) => {
+  const response = await api.get(`/order/${encodeURIComponent(orderId)}/invoice`, {
+    responseType: 'blob',
+  })
+  return response.data
+}
+
 export const getMyOrders = async (params) => {
   const response = await api.get('/order/my', { params })
   return response.data

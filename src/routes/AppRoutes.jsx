@@ -19,6 +19,7 @@ import SettingsPage from '../pages/account/SettingsPage.jsx'
 import GiftCard from '../pages/account/GiftCard.jsx'
 import Feedback from '../pages/account/Feedback.jsx'
 import OrderDetailRoute from '../pages/order/OrderDetailRoute.jsx'
+import Notifications from '../pages/Notifications.jsx'
 
 export default function AppRoutes() {
   return (
@@ -33,6 +34,7 @@ export default function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/verify-otp" element={<VerifyOTP />} />
         <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
 
 
         {/* Account — shell wraps all children */}

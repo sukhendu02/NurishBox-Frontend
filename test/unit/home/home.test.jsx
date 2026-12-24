@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../../src/store/productStore', () => ({ useProductStore: () => mocks.product }))
 vi.mock('../../../src/store/cartStore', () => ({ default: (selector) => selector(mocks.cart) }))
-vi.mock('../../../src/components/menu/ProductDetailPopup', () => ({ default: () => null }))
 
 let observerCallback
 const observe = vi.fn()
@@ -83,6 +82,31 @@ it('blocks adding when the kitchen cannot accept orders', () => {
   const card = screen.getByRole('button', { name: 'View details for Protein Bowl' })
   expect(within(card).getByRole('button', { name: 'Kitchen closed' })).toBeDisabled()
   expect(mocks.cart.addItem).not.toHaveBeenCalled()
+})
+
+it('opens product details from the card and keeps cart actions available in the popup', () => {
+  mocks.product.products = [meal]
+  const { rerender } = renderHome()
+  fireEvent.click(screen.getByRole('button', { name: 'View details for Protein Bowl' }))
+
+  const popup = screen.getByRole('dialog', { name: 'Protein Bowl' })
+  expect(within(popup).getByText('A balanced meal')).toBeInTheDocument()
+  expect(within(popup).getByRole('heading', { name: 'Nutrition' })).toBeInTheDocument()
+  expect(within(popup).getByText('20% off')).toBeInTheDocument()
+  fireEvent.click(within(popup).getByRole('button', { name: 'Add to Cart' }))
+  expect(mocks.cart.addItem).toHaveBeenCalledWith('meal-1', 1)
+
+  mocks.cart.items = [{ id: 'cart-item', product: meal, quantity: 2 }]
+  rerender(<MemoryRouter><Home /></MemoryRouter>)
+  fireEvent.click(within(popup).getByRole('button', { name: 'Increase quantity' }))
+  fireEvent.click(within(popup).getByRole('button', { name: 'Decrease quantity' }))
+  expect(mocks.cart.updateQuantity).toHaveBeenCalledWith('cart-item', 3)
+  expect(mocks.cart.updateQuantity).toHaveBeenCalledWith('cart-item', 1)
+
+  mocks.product.canOrder = false
+  mocks.product.message = 'Kitchen closed'
+  rerender(<MemoryRouter><Home /></MemoryRouter>)
+  expect(within(popup).getByRole('button', { name: 'Kitchen closed' })).toBeDisabled()
 })
 
 it('applies category, food type, sort, and discount filters', () => {

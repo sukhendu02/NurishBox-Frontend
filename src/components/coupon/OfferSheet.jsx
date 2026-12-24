@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { ChevronRight, X, Copy, Check, Tag, ChevronDown } from "lucide-react";
+import { X } from "lucide-react";
 import { getAvailableCoupons } from "../../api/cart.api";
 import React from 'react'
-import { formatDateTime } from "../../helpers/formatDateTime";
+import CouponCard from "./CouponCard.jsx";
 
 // const "text-brand-primary" = "#0D9E7E";
 const OFFERS = [
@@ -189,7 +189,7 @@ const [offersError, setOffersError] = useState(null)
     //     {/* offers list */}
     //     <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
     //       {OFFERS.map((offer) => (
-    //         <OfferCard
+    //         <CouponCard
     //           key={offer.code}
     //           offer={offer}
     //           onApply={applyCoupon}
@@ -295,7 +295,7 @@ const [offersError, setOffersError] = useState(null)
         </h3>
       </div>
       {userCoupons.map((offer) => (
-            <OfferCard
+            <CouponCard
               key={offer.code}
               offer={offer}
               onApply={handleApplyCoupon}
@@ -317,7 +317,7 @@ const [offersError, setOffersError] = useState(null)
         </h3>
       </div>
       {availableCoupons.map((offer) => (
-            <OfferCard
+            <CouponCard
               key={offer.code}
               offer={offer}
               onApply={handleApplyCoupon}
@@ -338,7 +338,7 @@ const [offersError, setOffersError] = useState(null)
       )}
 
           {/* {OFFERS.map((offer) => (
-            <OfferCard
+            <CouponCard
               key={offer.code}
               offer={offer}
               onApply={handleApplyCoupon}
@@ -355,116 +355,6 @@ const [offersError, setOffersError] = useState(null)
         </div>
 
         <div className="pb-[max(env(safe-area-inset-bottom),0px)] sm:pb-4" />
-      </div>
-    </div>
-  );
-}
-
-
-function OfferCard({ offer, onApply, isApplied,isApplyingCoupon }) {
-  const [copied, setCopied] = useState(false);
-  const [expanded, setExpanded] = useState(false);
- 
-  const handleCopy = (e) => {
-    e.stopPropagation();
-    navigator.clipboard?.writeText(offer.code).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
- 
-  return (
-    <div className="rounded-xl border ring-1 ring-black/5 border-gray-200 bg-white overflow-hidden">
-      <div className="flex items-start gap-3 p-3.5">
-        <div
-          className="mt-0.5 flex h-8 w-8 bg-brand-primary shrink-0 items-center justify-center rounded-lg"
-         
-        >
-          <Tag size={15} className="text-white" />
-        </div>
- 
-        <div className="min-w-0 flex-1">
-          <p className="text-[13.5px] font-semibold text-gray-900 leading-snug">
-            {offer.title} 
-          </p>
- 
-          <div className="mt-2 flex items-center gap-2">
-            <span
-              className="rounded-md border border-dashed border-brand-primary text-brand-primary px-2 py-1 text-[11.5px] font-bold tracking-wide"
-      
-            >
-              {offer.code}
-            </span>
-            <button
-              onClick={handleCopy}
-              className="flex items-center gap-1 text-[11.5px] font-semibold text-gray-500 hover:text-gray-700 cursor-pointer"
-            >
-              {copied ? (
-                <>
-                  <Check size={12} className="text-brand-primary" />
-                  <span className="text-brand-primary" >Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy size={12} />
-                  Copy
-                </>
-              )}
-            </button>
-          </div>
- 
-          <button
-            onClick={() => setExpanded((v) => !v)}
-            className="mt-2 flex items-center gap-0.5 text-[11.5px] text-gray-400 hover:text-gray-600 cursor-pointer"
-          >
-            Details
-            <ChevronDown
-              size={12}
-              className={`transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
-            />
-          </button>
- 
-          <div
-            className={`grid transition-all duration-300 ease-out ${
-              expanded ? "grid-rows-[1fr] opacity-100 mt-1.5" : "grid-rows-[0fr] opacity-0"
-            }`}
-          >
-            <div className="overflow-hidden">
-              <p className="text-[12px] text-gray-500 leading-relaxed">{offer.description}</p>
-              <div className="mt-1.5 flex flex-col text-[11px] text-gray-400">
-                <span>{Number(offer.minOrderValue) === 0 ? "No minimum order value":"Min order value: ₹" + Number(offer.minOrderValue).toFixed(0)}</span>
-                <span className="h-0.5 w-0.5 rounded-full bg-gray-300" />
-                <span>Expires at {formatDateTime(offer.endAt)}</span>
-              </div>
-             
-            </div>
-          </div>
-        </div>
- 
-    
-        <button
-  onClick={() => onApply(offer.code)}
-  disabled={isApplyingCoupon || isApplied}
-  className={`shrink-0 self-center rounded-lg px-3 py-1.5 text-[12px]
-    font-semibold tracking-wide uppercase transition-transform
-    ${
-      isApplied
-        ? "text-brand-primary cursor-default"
-        : "text-brand-dark cursor-pointer active:scale-95"
-    }
-  `}
->
-  {isApplyingCoupon ? (
-    <div className="flex items-center gap-1">
-      <span className="h-2 w-2 animate-bounce rounded-full bg-brand-primary [animation-delay:-0.2s]" />
-      <span className="h-2 w-2 animate-bounce rounded-full bg-brand-primary [animation-delay:-0.1s]" />
-      <span className="h-2 w-2 animate-bounce rounded-full bg-brand-primary" />
-    </div>
-  ) : isApplied ? (
-    "Applied"
-  ) : (
-    "Apply"
-  )}
-</button>
       </div>
     </div>
   );
