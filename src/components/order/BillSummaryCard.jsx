@@ -1,4 +1,4 @@
-import { ReceiptText, Download, LoaderCircle } from 'lucide-react'
+import { ReceiptText } from 'lucide-react'
 import SavingsBanner from './SavingsBanner'
 
 const formatAmount = (amount) =>
@@ -40,8 +40,6 @@ export default function BillSummaryCard({
     totalAmount = 0,
     totalSavings = 0,
     isPaid = false,
-    onDownloadInvoice,
-    downloading = false,
 }) {
     return (
         <section className="overflow-hidden rounded-2xl border border-brand-tint/60 bg-white">
@@ -57,21 +55,6 @@ export default function BillSummaryCard({
                     </h2>
                 </div>
 
-                {onDownloadInvoice && (
-                    <button
-                        type="button"
-                        aria-label="Download invoice"
-                        disabled={downloading}
-                        onClick={onDownloadInvoice}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-brand-tint/60 text-brand-primary transition hover:bg-brand-surface disabled:opacity-50"
-                    >
-                        {downloading ? (
-                            <LoaderCircle size={19} className="animate-spin" />
-                        ) : (
-                            <Download size={19} />
-                        )}
-                    </button>
-                )}
             </div>
 
             {/* Charges */}

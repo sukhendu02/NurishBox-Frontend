@@ -9,8 +9,8 @@ import {
   Plus,
   Check,
   User,
-  Bell,
 } from 'lucide-react';
+import NotificationBell from '../notifications/NotificationBell';
 // import useAddressStore from '../store/addressStore'; // ← adjust path if needed
 import { useAuth } from '../../hooks/useAuth';           // ← adjust path if needed
 import useAddressStore from '../../store/addressStrore';
@@ -206,14 +206,7 @@ export default function TopBar() {
           <div className="flex items-center gap-2 flex-shrink-0">
 
             {/* Notifications Button */}
-            <button
-              onClick={() => navigate('/notifications')}
-              className="relative w-10 h-10 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-colors"
-              aria-label="Notifications"
-            >
-              <Bell size={18} className="text-gray-700" strokeWidth={2} />
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#E8A020] ring-2 ring-white" />
-            </button>
+            <NotificationBell isAuthenticated={isAuthenticated} />
 
             {/* Profile Icon Button */}
             <button

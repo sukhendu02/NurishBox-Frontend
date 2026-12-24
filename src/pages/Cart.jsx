@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import useCartStore from "../store/cartStore";
-import { Link } from "react-router-dom";
-import {ShoppingCart, Tag,Star, Flame,ChevronRight, CreditCard,Plus, Banknote,X , BanknoteArrowDownIcon, ArrowBigDownDash, ChevronUp,CheckCircle, AlertCircle, icons, ArrowRightLeft, ArrowBigRight, Cross} from "lucide-react";
+import {Tag,Star, Flame,ChevronRight, CreditCard,Plus, Banknote,X , BanknoteArrowDownIcon, ArrowBigDownDash, ChevronUp,CheckCircle, AlertCircle, icons, ArrowRightLeft, ArrowBigRight, Cross} from "lucide-react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { getAccessToken } from "../utils/token";
@@ -15,6 +14,7 @@ import useAddressStore from "../store/addressStrore.js";
 import { useProductStore } from "../store/productStore.js";
 import {CartStatusBanner} from "../components/cart/CartStatusBanner.jsx"
 import MobileFixedCTA from "../components/cart/MobileFixedCTA.jsx";
+import EmptyCart from "../components/cart/EmptyCart.jsx";
 import { DELIVERY_CONFIG } from "../constant/deliveryConstant.js";
 import OffersSheet from '../components/coupon/OfferSheet.jsx'
 // ─── SUGGESTIONS (static catalogue – swap with API if needed) ─────────────────
@@ -713,25 +713,6 @@ function InfoTip({ text }) {
 // }
 
 // ─── EMPTY STATE ──────────────────────────────────────────────────────────────
-function EmptyCart() {
-  return (
-   
-     <div className="flex flex-col items-center py-10 pt-20 text-center animate-fade-in">
-      <div className="w-22 h-22 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-center mb-5 animate-bounce" style={{ animationDuration: "3s" }}>
-        <ShoppingCart size={40} className="text-brand-dark" />
-      </div>
-      <h2 className="text-lg font-bold text-brand-primary dark:text-white mb-1.5">Your cart is empty</h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400 max-w-[300px] leading-relaxed mb-6">
-        You haven't added anything yet. Start browsing to fill it up.
-      </p>
-      <div className="button">
-        <Link to='/' className="px-8 py-3 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-dark cursor-pointer text-white font-bold text-[15px] shadow-[0_4px_16px_rgba(13,158,126,.25)] hover:scale-105 transition-transform">
-          Browse Menu
-        </Link>
-      </div>
-    </div>
-  );
-}
 
 
 
@@ -1048,7 +1029,7 @@ const handlePlaceOrder = async () => {
       `}</style>
 
 
-      <div className="min-h-screen bg-[#FBFAF7]">
+      <div className={`${showSkeleton || items.length > 0 ? 'min-h-screen' : 'min-h-[calc(100svh-4rem)]'} bg-[#FBFAF7]`}>
 {/* ON EMPTY CART SHOW THIS SKELETON THEN SHOW CART EMPTY AND LOAD NO COMPONENT */}     
    {showSkeleton?(
     <>

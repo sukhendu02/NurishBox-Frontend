@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getOrderDetail } from '../../api/order.api'
+import toast from 'react-hot-toast'
+import { downloadInvoice, getOrderDetail } from '../../api/order.api'
 import { submitOrderReview } from '../../api/user.api'
 import RateOrderPopup from '../account/RateOrderPopup'
 import OrderDetailPage from './OrderDetailPage'
@@ -72,6 +73,7 @@ export default function OrderDetailRoute() {
   const navigate = useNavigate()
   const [result, setResult] = useState(null)
   const [ratingOpen, setRatingOpen] = useState(false)
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false)
   const current = result?.orderId === orderId ? result : null
 
   useEffect(() => {
@@ -106,6 +108,27 @@ export default function OrderDetailRoute() {
     setRatingOpen(false)
   }
 
+  const handleDownloadInvoice = async () => {
+    if (downloadingInvoice || current?.order?.status !== 'DELIVERED') return
+    setDownloadingInvoice(true)
+    try {
+      const pdf = await downloadInvoice(orderId)
+      const url = URL.createObjectURL(pdf)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `nurishbox-invoice-${orderId}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      const revokeObjectURL = URL.revokeObjectURL.bind(URL)
+      window.setTimeout(() => revokeObjectURL(url), 5_000)
+    } catch (error) {
+      toast.error(error.message || 'Unable to download invoice. Please try again.')
+    } finally {
+      setDownloadingInvoice(false)
+    }
+  }
+
   if (!current) return <OrderDetailPage loading onBack={back} />
   if (current.error && !current.order) return (
     <div className="space-y-3 p-4">
@@ -116,6 +139,9 @@ export default function OrderDetailRoute() {
 
   return <>
     <OrderDetailPage order={current.order} onBack={back}
+      onDownloadInvoice={current.order.status === 'DELIVERED'
+        ? handleDownloadInvoice : undefined}
+      downloadingInvoice={downloadingInvoice}
       onRate={['DELIVERED', 'REFUNDED'].includes(current.order.status) && !current.order.isRated
         ? () => setRatingOpen(true) : undefined} />
     <RateOrderPopup key={ratingOpen ? orderId : 'closed'} open={ratingOpen} order={current.rawOrder}

@@ -8,7 +8,7 @@ const order = {
   placedAt: '5 Dec 2026', items: [{ id: 'item-1', name: 'Meal Bowl', quantity: 1, unitPrice: 190, total: 190 }],
   bill: { subtotal: 190, deliveryFee: 0, totalAmount: 190 },
   customer: { name: 'Asha', phone: '9999999999' },
-  deliveryAddress: 'Delhi', actions: { canDownloadInvoice: true },
+  deliveryAddress: 'Delhi',
 }
 
 it('renders the assembled order detail components and invokes available actions', () => {
@@ -29,9 +29,9 @@ it('renders the assembled order detail components and invokes available actions'
 
 it('shows cancellation and refund details when present', () => {
   render(<OrderDetailPage order={{ ...order, status: 'CANCELLED', paymentStatus: 'REFUND_PENDING',
-    actions: { canDownloadInvoice: false }, cancellationReason: 'Payment expired',
+    cancellationReason: 'Payment expired',
     refunds: [{ id: 'refund-1', status: 'PENDING', amount: 190 }],
-  }} />)
+  }} onDownloadInvoice={vi.fn()} />)
 
   expect(screen.getByText('Cancellation Details')).toBeInTheDocument()
   expect(screen.getByText('Refund pending')).toBeInTheDocument()

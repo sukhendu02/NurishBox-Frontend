@@ -100,12 +100,7 @@ export default function OrderDetailPage({
     const canShowRating = order.status === 'DELIVERED' || order.status === 'REFUNDED'
     const isPaid = order.paymentStatus === 'PAID'
 
-    const canDownloadInvoice =
-        order.actions?.canDownloadInvoice === true
-
-    const downloadInvoice = canDownloadInvoice
-        ? onDownloadInvoice
-        : undefined
+    const canDownloadInvoice = order.status === 'DELIVERED' && Boolean(onDownloadInvoice)
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -149,8 +144,6 @@ export default function OrderDetailPage({
                             totalAmount={order.bill?.totalAmount}
                             totalSavings={order.bill?.totalSavings}
                             isPaid={isPaid}
-                            onDownloadInvoice={downloadInvoice}
-                            downloading={downloadingInvoice}
                         />
 
                         {canShowRating && (
@@ -163,7 +156,7 @@ export default function OrderDetailPage({
                             </div>
                         )}
 
-                        {canDownloadInvoice && onDownloadInvoice && (
+                        {canDownloadInvoice && (
                             <div className="hidden lg:block">
                                 <InvoiceDownload
                                     onDownload={onDownloadInvoice}
@@ -209,7 +202,7 @@ export default function OrderDetailPage({
             </div>
 
             {/* Mobile Invoice */}
-            {canDownloadInvoice && onDownloadInvoice && (
+            {canDownloadInvoice && (
                 <div className="sticky bottom-0 z-20 lg:hidden">
                     <InvoiceDownload
                         onDownload={onDownloadInvoice}

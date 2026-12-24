@@ -128,6 +128,13 @@ test('an empty cart cannot place an order', async ({ page }) => {
   const requests = await setupCheckout(page, { cartData: { ...cart, items: [], itemCount: 0, subtotal: 0, totalAmount: 0 } })
   await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Place Order' })).toHaveCount(0)
+  const browse = page.getByRole('link', { name: 'Browse Menu' })
+  await expect(browse).toBeInViewport()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(browse).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeInViewport()
+  const emptyCart = page.getByRole('region', { name: 'Your cart is empty' })
+  expect(await emptyCart.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
   expect(requests.place).toHaveLength(0)
 })
 
